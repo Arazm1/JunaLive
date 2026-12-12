@@ -17,6 +17,11 @@ const Header = () => {
                         JunaLive
                     </h1>
                 </Link>
+                <nav className="ml-auto">
+                    <Link to="/map" className="text-sm font-medium text-gray-700 hover:text-gray-900">
+                        Map
+                    </Link>
+                </nav>
             </div>
 
         </header>

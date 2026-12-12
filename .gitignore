@@ -1,16 +1,106 @@
-sql/oldscript.sql
+# =========================================================
+#  General
+# =========================================================
 
-server/src/main/java/com/junalive/demo/Archive/
+# Environment variables / secrets (keep the samples)
+.env
+.env.*
+*.local
+!.env.sample
+!.env.example
 
+# Logs
+logs
+*.log
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+pnpm-debug.log*
+lerna-debug.log*
 
+# OS files
+.DS_Store
+Thumbs.db
+desktop.ini
 
-# Archived views (pages)
-client/src/views/archive/
+# Editors / IDEs
+.idea
+*.iws
+*.iml
+*.ipr
+*.suo
+*.ntvs*
+*.njsproj
+*.sln
+*.sw?
+client/.vscode/*
+!client/.vscode/extensions.json
+server/.vscode/
 
+# =========================================================
+#  Client (React + Vite)
+# =========================================================
+
+# Dependencies (also catches a stray root node_modules)
+node_modules/
+
+# Builds / caches
+dist/
+dist-ssr/
+.vite/
+coverage/
+*.tsbuildinfo
+
+# =========================================================
+#  Server (Spring Boot + Maven)
+# =========================================================
+
+server/target/
+server/HELP.md
+.mvn/wrapper/maven-wrapper.jar
+!**/src/main/**/target/
+!**/src/test/**/target/
+
+# STS
+.apt_generated
+.classpath
+.factorypath
+.project
+.settings
+.springBeans
+.sts4-cache
+
+# NetBeans
+/server/nbproject/private/
+/server/nbbuild/
+/server/nbdist/
+/server/.nb-gradle/
+build/
+!**/src/main/**/build/
+!**/src/test/**/build/
+
+# =========================================================
+#  Project-specific (personal notes, archives, WIP)
+# =========================================================
 
 process.md
+ideas/
+sql/oldscript.sql
 
+# Server notes
+server/HelpFunctions.md
+server/times.md
+server/tilmo.md
 
+# Archived code
+server/src/main/java/com/junalive/demo/Archive/
+client/src/views/archive/
+client/src/components/Archive/
 
-## Test
+# Test views
 client/src/views/test/
+
+# Temporarily ignored
+client/src/hooks/admin/
+client/src/hooks/common/
+client/src/contexts/LanguageContext.jsx

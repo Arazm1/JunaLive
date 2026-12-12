@@ -1,0 +1,46 @@
+/* Train map styles (ported from ideas/map_v2) */
+.rm {
+    --rm-bg: #fbfbfd;
+    --rm-ink: #1c1d22;
+    --rm-muted: #6b6e78;
+    --rm-city: #8c4799;
+    --rm-main: #3d4152;
+    --rm-yard: #a9abb5;
+    --rm-stn: #fff;
+    --rm-vr: #00875a;
+    background: var(--rm-bg);
+    touch-action: none;
+    cursor: grab;
+}
+.rm.dragging { cursor: grabbing; }
+
+.rm .track { fill: none; stroke-width: 3.2; stroke-linejoin: round; }
+.rm .city { stroke: var(--rm-city); }
+.rm .main { stroke: var(--rm-main); }
+.rm .yard { stroke: var(--rm-yard); stroke-dasharray: 7 3; }
+.rm .casing { fill: none; stroke: var(--rm-bg); stroke-width: 19; }
+.rm .planned { fill: none; stroke: var(--rm-city); stroke-width: 2; stroke-dasharray: 3 6; opacity: 0.55; }
+.rm .buffer { stroke: var(--rm-ink); stroke-width: 3; }
+.rm .arrow { fill: var(--rm-bg); stroke: var(--rm-ink); stroke-width: 1; }
+
+.rm .cap-out, .rm .cap-in { fill: none; stroke-linecap: round; }
+.rm .cap-out { stroke: var(--rm-ink); stroke-width: 13; }
+.rm .cap-in { stroke: var(--rm-stn); stroke-width: 8; }
+.rm .station { cursor: pointer; outline: none; }
+.rm .station text { fill: var(--rm-ink); font-size: 13px; paint-order: stroke; stroke: var(--rm-bg); stroke-width: 4px; }
+.rm .station.major text { font-weight: 700; font-size: 15px; }
+.rm .station.vr text { fill: var(--rm-vr); }
+.rm .station:hover .cap-in, .rm .station:focus .cap-in { stroke: #f5b700; }
+
+.rm .note { fill: var(--rm-muted); font-size: 11px; }
+.rm .end { fill: var(--rm-muted); font-size: 12px; font-style: italic; }
+.rm .plat { fill: var(--rm-muted); font-size: 9.5px; }
+.rm .halo { paint-order: stroke; stroke: var(--rm-bg); stroke-width: 3px; }
+.rm .terminus { fill: var(--rm-stn); stroke: var(--rm-ink); stroke-width: 3; }
+.rm .terminus-link:hover .terminus { fill: #fff7d6; }
+.rm .terminus-name { fill: var(--rm-ink); font-size: 18px; font-weight: 700; }
+
+.rm .train { cursor: pointer; transition: transform 1s linear; }
+.rm .train circle { stroke: #fff; stroke-width: 2; }
+.rm .train.selected circle { stroke: #f5b700; stroke-width: 3; }
+.rm .train text { fill: #fff; font-weight: 700; text-anchor: middle; dominant-baseline: central; pointer-events: none; }

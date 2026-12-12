@@ -1,7 +1,7 @@
 //import fetchData from "../utils/fetchData";
 //import { useUserContext } from "./contextHooks";
 import { useEffect, useState, useMemo } from "react";
-import { getLiveTrains, getStations } from "../api/digitraffic";
+import { getLiveTrains, getStations, getTrainsAroundStation } from "../api/digitraffic";
 import { mapTrain } from "../api/mapTrains";
 import { getComposition } from "../api/digitraffic";
 import { wagonNumbers } from "../api/mapTrains";
@@ -53,6 +53,48 @@ const useLiveTrains = (stationCode, type, namesByCode) =>{
     return { trains, loading, error };
 }
 
+
+
+/**
+ * Raw live trains around the given stations (±MAP_WINDOW_MIN), de-duplicated by train.
+ * Polled every MAP_POLL_MS; positions are interpolated client-side between polls.
+ */
+const MAP_POLL_MS = 30000;
+const MAP_WINDOW_MIN = 40;
+
+const useMapTrains = (stationCodes) =>{
+    const [trains, setTrains] = useState([]);
+    const [error, setError] = useState(null);
+    const key = stationCodes.join(",");
+
+    useEffect(() => {
+        let cancelled = false;
+        const codes = key.split(",");
+
+        async function load() {
+            const results = await Promise.allSettled(codes.map((c) => getTrainsAroundStation(c, MAP_WINDOW_MIN)));
+            if (cancelled) return;
+
+            const byId = new Map();
+            for (const r of results) {
+                if (r.status !== "fulfilled") continue;
+                for (const t of r.value) byId.set(`${t.departureDate}-${t.trainNumber}`, t);
+            }
+            const failed = results.filter((r) => r.status === "rejected");
+            setError(failed.length === results.length ? failed[0].reason.message : null);
+            setTrains([...byId.values()]);
+        }
+
+        load();
+        const id = setInterval(load, MAP_POLL_MS);
+        return () => {
+            cancelled = true;
+            clearInterval(id);
+        };
+    }, [key]);
+
+    return { trains, error };
+}
 
 
 const useStations = () =>{
@@ -355,6 +397,7 @@ const useUser = () => {
 
 export {
   useLiveTrains,
+  useMapTrains,
   useStations,
   useWagons,
   useMandatoryCheckTrains,

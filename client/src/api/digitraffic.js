@@ -42,6 +42,16 @@ const getLiveTrains = (code, type) =>{
 }
 
 
+// All trains (incl. passing ones) that arrive/depart the station within ±minutes of now
+const getTrainsAroundStation = (code, minutes = 30) =>{
+    const m = minutes;
+    return get(
+        `/live-trains/station/${code}?minutes_before_departure=${m}&minutes_after_departure=${m}` +
+        `&minutes_before_arrival=${m}&minutes_after_arrival=${m}&include_nonstopping=true`
+    );
+}
+
+
 const getComposition = (date, trainNumber) =>{
     return get(`/compositions/${date}/${trainNumber}`);
 }
@@ -50,5 +60,6 @@ export {
     getStations,
     findStation,
     getLiveTrains,
+    getTrainsAroundStation,
     getComposition
 };
