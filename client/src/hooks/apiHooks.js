@@ -59,7 +59,7 @@ const useLiveTrains = (stationCode, type, namesByCode) =>{
  * Raw live trains around the given stations (±MAP_WINDOW_MIN), de-duplicated by train.
  * Polled every MAP_POLL_MS; positions are interpolated client-side between polls.
  */
-const MAP_POLL_MS = 30000;
+const MAP_POLL_MS = 20000;  //was 30000
 const MAP_WINDOW_MIN = 40;
 
 const useMapTrains = (stationCodes) =>{

@@ -12,6 +12,8 @@
 export const VIEWBOX = { x: 0, y: 20, width: 2300, height: 2130 };
 // Opening view: the HSL area
 export const INITIAL_VIEW = { x: 0, y: 840, w: 1950, h: 1300 };
+// Opening view on phones (portrait): Helsinki – Pasila – Huopalahti – Tikkurila
+export const MOBILE_INITIAL_VIEW = { x: 1225, y: 1320, w: 610, h: 830 };
 
 export const GAP = 10; // distance between the two tracks of a corridor
 

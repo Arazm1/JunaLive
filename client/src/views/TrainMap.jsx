@@ -2,7 +2,7 @@ import { memo, useEffect, useMemo, useRef, useState } from "react";
 import { Link } from "react-router";
 import { useMapTrains } from "../hooks/apiHooks";
 import {
-    STATIONS, CORRIDORS, CORRIDOR_ORDER, GAP, X, INITIAL_VIEW,
+    STATIONS, CORRIDORS, CORRIDOR_ORDER, GAP, X, INITIAL_VIEW, MOBILE_INITIAL_VIEW,
     HKI_PLATFORMS, HKI_FAN_TOP, HKI_FAN_KNEE, HKI_BUFFER_Y, platformX, platformCorridor,
     PLANNED, DEPOT, LINE_ENDS, ARROWS, PASILA_PLATFORMS, PASILA_Y, FETCH_STATIONS, stationShape,
 } from "../map/networkLayout";
@@ -12,7 +12,10 @@ import { usePanZoom } from "../map/usePanZoom";
 import { trainColorHex } from "../utils/trainColors";
 import "../map/trainMap.css";
 
-const TRAIN_R = 10;
+const TRAIN_R = 10;          // train radius in map units at normal zoom
+const MIN_TRAIN_PX = 16;     // trains never get smaller than this on screen (diameter)
+const MIN_HIT_PX = 24;       // minimum tap target for stations (diameter)
+const MOBILE_QUERY = "(max-width: 639px)";
 
 const trainLabel = (t) => t.commuterLineID || t.trainType;
 const trainTitle = (t) => (t.commuterLineID ? `${t.commuterLineID} (${t.trainNumber})` : `${t.trainType} ${t.trainNumber}`);
@@ -80,7 +83,7 @@ const Tracks = () => (
     </g>
 );
 
-const Stations = () => (
+const Stations = ({ hitR }) => (
     <g>
         {/* Helsinki terminus */}
         {Array.from({ length: HKI_PLATFORMS }, (_, i) => {
@@ -101,10 +104,13 @@ const Stations = () => (
             .filter((s) => s.code !== "HKI")
             .map((s) => {
                 const { ends, label } = stationShape(s);
+                const cx = (ends[0][0] + ends[1][0]) / 2, cy = (ends[0][1] + ends[1][1]) / 2;
                 return (
                     <Link key={s.code} to={`/station/${s.code}`}>
                         <g className={`station ${s.zone}${s.major ? " major" : ""}`}>
                             <title>{`${s.name} (${s.code})`}</title>
+                            {/* invisible, larger tap target */}
+                            <circle cx={cx} cy={cy} r={hitR} fill="transparent" />
                             <path d={toPath(ends)} className="cap-out" />
                             <path d={toPath(ends)} className="cap-in" />
                             <text x={label.x} y={label.y} textAnchor={label.anchor} transform={label.transform}>{s.name}</text>
@@ -119,9 +125,9 @@ const Stations = () => (
     </g>
 );
 
-// Never changes, so skip re-rendering it on every tick / pan
-const StaticMap = memo(function StaticMap() {
-    return <><Tracks /><Stations /></>;
+// Only the tap-target size changes (in steps), so skip re-rendering on every tick / pan
+const StaticMap = memo(function StaticMap({ hitR }) {
+    return <><Tracks /><Stations hitR={hitR} /></>;
 });
 
 // ---------- page ----------
@@ -131,7 +137,14 @@ const TrainMap = () => {
     const { trains, error } = useMapTrains(FETCH_STATIONS);
     const now = useNow();
     const [selectedId, setSelectedId] = useState(null);
-    const { viewBox, dragging, handlers, zoomIn, zoomOut, reset } = usePanZoom(svgRef, INITIAL_VIEW);
+    const [initialView] = useState(() =>
+        window.matchMedia(MOBILE_QUERY).matches ? MOBILE_INITIAL_VIEW : INITIAL_VIEW
+    );
+    const { viewBox, unitsPerPx, dragging, handlers, zoomIn, zoomOut, reset } = usePanZoom(svgRef, initialView);
+
+    // Keep trains and station tap targets a minimum size on screen when zoomed out
+    const trainScale = Math.max(1, ((MIN_TRAIN_PX / 2) * unitsPerPx) / TRAIN_R);
+    const hitR = Math.max(12, Math.ceil(((MIN_HIT_PX / 2) * unitsPerPx) / 4) * 4);
 
     const positioned = useMemo(
         () =>
@@ -144,15 +157,19 @@ const TrainMap = () => {
     const selected = positioned.find((p) => p.id === selectedId);
 
     return (
-        <div className="mx-auto max-w-7xl px-4 py-6">
-            <div className="mb-3 flex items-baseline justify-between">
-                <h2 className="text-2xl font-semibold">Train map</h2>
-                <span className="text-sm text-gray-500">{positioned.length} trains on map · updates every 30 s</span>
+        <div className="mx-auto max-w-7xl sm:px-4 sm:py-6">
+            {/* On phones this row doubles as a handle for scrolling the page past the map */}
+            <div className="flex h-12 items-center justify-between px-3 sm:mb-3 sm:h-auto sm:items-baseline sm:px-0">
+                <h2 className="text-lg font-semibold sm:text-2xl">Train map</h2>
+                <span className="text-xs text-gray-500 sm:text-sm">
+                    {positioned.length} trains<span className="hidden sm:inline"> on map · updates every 20 s</span>
+                </span>
             </div>
 
-            {error && <p className="mb-3 rounded bg-red-50 p-2 text-sm text-red-700">{error}</p>}
+            {error && <p className="mx-3 mb-3 rounded bg-red-50 p-2 text-sm text-red-700 sm:mx-0">{error}</p>}
 
-            <div className="relative h-[75vh] overflow-hidden rounded-lg border border-gray-200">
+            {/* Phones: fill the screen below the header (4rem) and title row (3rem) */}
+            <div className="relative h-[calc(100dvh-7rem)] overflow-hidden border-y border-gray-200 sm:h-[75vh] sm:rounded-lg sm:border">
                 <svg
                     ref={svgRef}
                     viewBox={viewBox}
@@ -162,7 +179,7 @@ const TrainMap = () => {
                     onClick={() => setSelectedId(null)}
                     {...handlers}
                 >
-                    <StaticMap />
+                    <StaticMap hitR={hitR} />
 
                     <g>
                         {positioned.map(({ train, id, pos }) => {
@@ -178,8 +195,11 @@ const TrainMap = () => {
                                     }}
                                 >
                                     <title>{trainTitle(train)}</title>
-                                    <circle r={id === selectedId ? TRAIN_R + 3 : TRAIN_R} fill={trainColorHex(train.commuterLineID)} />
-                                    <text fontSize={label.length > 1 ? 7 : 11}>{label}</text>
+                                    {/* scale lives on an inner group so zooming isn't animated */}
+                                    <g transform={`scale(${trainScale})`}>
+                                        <circle r={id === selectedId ? TRAIN_R + 3 : TRAIN_R} fill={trainColorHex(train.commuterLineID)} />
+                                        <text fontSize={label.length > 1 ? 7 : 11}>{label}</text>
+                                    </g>
                                 </g>
                             );
                         })}
@@ -192,7 +212,8 @@ const TrainMap = () => {
                             key={title}
                             title={title}
                             onClick={fn}
-                            className="h-8 w-8 rounded border border-gray-300 bg-white text-lg leading-none shadow-sm hover:bg-gray-50"
+                            aria-label={title}
+                            className="h-10 w-10 rounded border border-gray-300 bg-white text-xl leading-none shadow-sm hover:bg-gray-50 sm:h-8 sm:w-8 sm:text-lg"
                         >
                             {txt}
                         </button>
@@ -200,7 +221,7 @@ const TrainMap = () => {
                 </div>
 
                 {selected && (
-                    <div className="absolute bottom-3 left-3 w-72 rounded-lg border border-gray-200 bg-white p-4 shadow">
+                    <div className="absolute inset-x-3 bottom-3 rounded-lg border border-gray-200 bg-white p-4 shadow sm:right-auto sm:w-72">
                         <div className="flex items-center justify-between">
                             <h3 className="text-lg font-semibold">{trainTitle(selected.train)}</h3>
                             <button className="text-gray-400 hover:text-gray-700" onClick={() => setSelectedId(null)}>✕</button>

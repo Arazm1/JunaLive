@@ -3,17 +3,36 @@ import { useCallback, useEffect, useRef, useState } from "react";
 const MIN_W = 250;
 const MAX_W = 2800;
 const DRAG_THRESHOLD = 4; // px before a press becomes a pan (keeps clicks working)
+const DOUBLE_TAP_MS = 300;
+const DOUBLE_TAP_PX = 30;
+const DOUBLE_TAP_ZOOM = 0.5; // halve the visible width
 
 /**
- * Pan (drag) and zoom (wheel / pinch / buttons) by changing the SVG viewBox.
- * Returns the viewBox string, handlers to spread on the <svg>, and zoom controls.
+ * Pan (drag) and zoom (wheel / pinch / double-tap / buttons) by changing the SVG viewBox.
+ * Returns the viewBox string, handlers to spread on the <svg>, zoom controls and
+ * unitsPerPx (map units per screen pixel, for keeping things a minimum on-screen size).
  */
 export function usePanZoom(svgRef, initialView) {
     const [view, setView] = useState(initialView);
     const [dragging, setDragging] = useState(false);
+    const [size, setSize] = useState({ w: 0, h: 0 });
     const pointers = useRef(new Map()); // pointerId -> {x, y}
     const gesture = useRef(null);
     const moved = useRef(false);
+    const lastTap = useRef(null); // {t, x, y}
+
+    useEffect(() => {
+        const svg = svgRef.current;
+        const ro = new ResizeObserver(([entry]) => {
+            const { width, height } = entry.contentRect;
+            setSize({ w: width, h: height });
+        });
+        ro.observe(svg);
+        return () => ro.disconnect();
+    }, [svgRef]);
+
+    // preserveAspectRatio "meet": the tighter axis decides the scale
+    const unitsPerPx = size.w && size.h ? Math.max(view.w / size.w, view.h / size.h) : 1;
 
     // client px -> SVG user units, for the viewBox currently on screen
     const toSvg = useCallback((cx, cy) => {
@@ -96,9 +115,24 @@ export function usePanZoom(svgRef, initialView) {
         }
     };
 
+    const detectDoubleTap = (e) => {
+        const now = performance.now();
+        const prev = lastTap.current;
+        if (prev && now - prev.t < DOUBLE_TAP_MS && Math.hypot(e.clientX - prev.x, e.clientY - prev.y) < DOUBLE_TAP_PX) {
+            lastTap.current = null;
+            const at = toSvg(e.clientX, e.clientY);
+            setView((v) => zoomAt(v, at, DOUBLE_TAP_ZOOM));
+        } else {
+            lastTap.current = { t: now, x: e.clientX, y: e.clientY };
+        }
+    };
+
     const onPointerUp = (e) => {
+        const wasTap = pointers.current.size === 1 && !moved.current;
         pointers.current.delete(e.pointerId);
         if (pointers.current.size === 0) setDragging(false);
+        if (wasTap && e.type === "pointerup") detectDoubleTap(e);
+        else lastTap.current = null;
         startGesture(); // continue with the remaining finger, if any
     };
 
@@ -116,6 +150,7 @@ export function usePanZoom(svgRef, initialView) {
 
     return {
         viewBox: `${view.x} ${view.y} ${view.w} ${view.h}`,
+        unitsPerPx,
         dragging,
         handlers: { onPointerDown, onPointerMove, onPointerUp, onPointerCancel: onPointerUp, onClickCapture },
         zoomIn: () => zoomBy(1 / 1.4),
