@@ -29,7 +29,8 @@ public class UserController {
         return ResponseEntity.ok(Map.of(
             //"id", user.getId(),
             "username", user.getUsername(),
-            "email", user.getEmail()
+            "email", user.getEmail(),
+            "role", user.getRole()
         ));
     }
 

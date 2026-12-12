@@ -10,6 +10,7 @@ import ShiftHandler from './views/controlroom/ShiftHandler';
 import Layout from './components/Layout';
 import ProtectedRoute from './components/ProtectedRoute';
 import ProtectedAdminRoute from './components/ProtectedAdminRoute';
+import TrainMap from './views/TrainMap';
 
 const App = () => {
   return (
@@ -20,6 +21,7 @@ const App = () => {
               <Route path="/" element={<Home />} />
               <Route path="/station/:stationName" element={<Station />} />
               <Route path="/login" element={<Login />} />
+              <Route path="/map" element={<TrainMap />} />
               {/*<Route path="/mctrains" element={<MandatoryCheckTrains />} />*/}
               {/*<Route path="/ccshift" element={<ShiftHandler />} />*/}
 
