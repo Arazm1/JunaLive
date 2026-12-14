@@ -54,6 +54,10 @@ export function useLiveMapTrains() {
 
         const upsertTrain = (t) => {
             const id = idOf(t.departureDate, t.trainNumber);
+            // The REST snapshot can be older than what MQTT already delivered:
+            // never replace a newer version of a train with an older one
+            const existing = trainsRef.current.get(id);
+            if (existing && (t.version ?? 0) < (existing.version ?? 0)) return;
             if (touchesMap(t)) trainsRef.current.set(id, t);
             else trainsRef.current.delete(id);
             dirty.current = true;
@@ -105,11 +109,21 @@ export function useLiveMapTrains() {
             if (topic.startsWith("train-locations/")) {
                 const [lon, lat] = data.location?.coordinates ?? [];
                 if (lat == null || !data.departureDate) return;
-                gpsRef.current.set(idOf(data.departureDate, data.trainNumber), {
+                const id = idOf(data.departureDate, data.trainNumber);
+                const time = Date.parse(data.timestamp);
+                const prev = gpsRef.current.get(id);
+                if (prev && time <= prev.time) return; // out-of-order or duplicate fix
+                const receivedAt = Date.now();
+                gpsRef.current.set(id, {
                     lat,
                     lon,
                     speed: data.speed ?? 0, // km/h
-                    time: Date.parse(data.timestamp),
+                    time,
+                    receivedAt,
+                    // Age is measured on this device's clock from receipt, so a wrong
+                    // device clock can't make every fix look stale (or fresh).
+                    // latency = how old the fix already was on arrival, capped
+                    latency: Math.min(Math.max(receivedAt - time, 0), 10000),
                 });
             } else if (topic.startsWith("trains/")) {
                 upsertTrain(data);
@@ -131,7 +145,7 @@ export function useLiveMapTrains() {
                 if (now - lastRowTime(t) > TRAIN_DONE_AFTER_MS) trainsRef.current.delete(id);
             }
             for (const [id, g] of gpsRef.current) {
-                if (now - g.time > GPS_STALE_MS) gpsRef.current.delete(id);
+                if (now - g.receivedAt > GPS_STALE_MS) gpsRef.current.delete(id);
             }
             dirty.current = true;
         }, PRUNE_MS);
