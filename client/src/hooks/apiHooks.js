@@ -1,6 +1,6 @@
 //import fetchData from "../utils/fetchData";
 //import { useUserContext } from "./contextHooks";
-import { useEffect, useState, useMemo } from "react";
+import { useEffect, useState, useMemo, useCallback } from "react";
 import { getLiveTrains, getStations } from "../api/digitraffic";
 import { mapTrain } from "../api/mapTrains";
 import { getComposition } from "../api/digitraffic";
@@ -113,6 +113,31 @@ const useWagons = (trains, limit = 18) =>{
 }
 
 
+
+const useMandatoryCheckTrains = () => {
+    const getMandatoryCheckTrains = useCallback(async () => {
+        const token = localStorage.getItem('token');
+        const fetchOptions = {
+            headers: {
+                Authorization: `Bearer ${token}`,
+            },
+        };
+
+        const result = await fetchData(
+            BACKEND_URL + '/api/v1/my/check',
+            fetchOptions
+        );
+
+        return result;
+    }, []);
+
+    return { getMandatoryCheckTrains }
+};
+
+/**
+ * OLD useMandatoryCheckTrains
+ * @returns 
+ 
 const useMandatoryCheckTrains = () => {
     const getMandatoryCheckTrains = async () => {
         const token = localStorage.getItem("token");
@@ -132,6 +157,7 @@ const useMandatoryCheckTrains = () => {
 
     return { getMandatoryCheckTrains };
 };
+*/
 
 
 const useShift = () => {
