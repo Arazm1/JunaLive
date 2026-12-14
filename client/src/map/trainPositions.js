@@ -141,11 +141,46 @@ function standingPosition(visits, i, line) {
     return { x: STATIONS[v.code].x, y: STATIONS[v.code].y };
 }
 
+// ---------- GPS ----------
+
+const GPS_MAX_AGE_MS = 30 * 1000;   // older fixes fall back to the timetable estimate
+const EXTRAPOLATE_MAX_MS = 15 * 1000;
+const MAX_OFF_LINE_M = 1500;        // further than this from the A–B chord: not on this leg
+
+/**
+ * How far (0..1) the train is between stations a and b, measured from GPS.
+ * Projects the fix onto the straight line between the real station
+ * coordinates, then moves it on by speed × age so the train keeps gliding
+ * between the ~6 s updates. Returns null if there's no usable fix.
+ */
+function gpsFraction(fix, a, b, coords, now) {
+    const A = coords?.[a], B = coords?.[b];
+    if (!fix || !A || !B) return null;
+    const age = now - fix.time;
+    if (!(age < GPS_MAX_AGE_MS)) return null;
+
+    // local flat projection in metres (fine at station-to-station scale)
+    const kx = 111320 * Math.cos((A.lat * Math.PI) / 180), ky = 110540;
+    const bx = (B.lon - A.lon) * kx, by = (B.lat - A.lat) * ky;
+    const px = (fix.lon - A.lon) * kx, py = (fix.lat - A.lat) * ky;
+    const len = Math.hypot(bx, by);
+    if (!len) return null;
+
+    const along = (px * bx + py * by) / len;
+    const offLine = Math.abs(px * by - py * bx) / len;
+    if (offLine > MAX_OFF_LINE_M) return null;
+
+    const extra = Math.max(0, fix.speed / 3.6) * (Math.min(Math.max(age, 0), EXTRAPOLATE_MAX_MS) / 1000);
+    return Math.min(1, Math.max(0, (along + extra) / len));
+}
+
 /**
  * Where is this train on the map right now?
+ * `fix` (optional) is its latest GPS position { lat, lon, speed, time };
+ * `coords` maps station code -> { lat, lon } (real-world station positions).
  * Returns null if it isn't on a drawn part of the network.
  */
-export function locateTrain(train, now = new Date()) {
+export function locateTrain(train, now = new Date(), fix = null, coords = null) {
     if (train.cancelled) return null;
     const visits = toVisits(train.timeTableRows ?? []);
     const line = train.commuterLineID || "";
@@ -164,6 +199,7 @@ export function locateTrain(train, now = new Date()) {
             if (!standing) return null;
             return {
                 ...standingPosition(visits, i, line),
+                source: "timetable",
                 atStation: v.code,
                 nextStation: next?.code ?? null,
                 nextTrack: next?.track ?? "",
@@ -177,9 +213,11 @@ export function locateTrain(train, now = new Date()) {
         if (next.arrived) continue;
 
         const span = next.arr - v.dep;
-        const t = span > 0 ? Math.min(1, Math.max(0, (now - v.dep) / span)) : 1;
+        const tGps = gpsFraction(fix, v.code, next.code, coords, now);
+        const t = tGps ?? (span > 0 ? Math.min(1, Math.max(0, (now - v.dep) / span)) : 1);
         return {
             ...legPosition(visits, i, t, line),
+            source: tGps != null ? "gps" : "timetable",
             atStation: null,
             prevStation: v.code,
             nextStation: next.code,

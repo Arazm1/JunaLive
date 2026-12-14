@@ -1,10 +1,11 @@
 import { memo, useEffect, useMemo, useRef, useState } from "react";
 import { Link } from "react-router";
-import { useMapTrains } from "../hooks/apiHooks";
+import { useStations } from "../hooks/apiHooks";
+import { useLiveMapTrains } from "../map/useLiveMapTrains";
 import {
     STATIONS, CORRIDORS, CORRIDOR_ORDER, GAP, X, INITIAL_VIEW, MOBILE_INITIAL_VIEW,
     HKI_PLATFORMS, HKI_FAN_TOP, HKI_FAN_KNEE, HKI_BUFFER_Y, platformX, platformCorridor,
-    PLANNED, DEPOT, LINE_ENDS, ARROWS, PASILA_PLATFORMS, PASILA_Y, FETCH_STATIONS, stationShape,
+    PLANNED, DEPOT, LINE_ENDS, ARROWS, PASILA_PLATFORMS, PASILA_Y, stationShape,
 } from "../map/networkLayout";
 import { offsetPolyline, toPath } from "../map/geometry";
 import { locateTrain, positionBetween } from "../map/trainPositions";
@@ -134,8 +135,15 @@ const StaticMap = memo(function StaticMap({ hitR }) {
 
 const TrainMap = () => {
     const svgRef = useRef(null);
-    const { trains, error } = useMapTrains(FETCH_STATIONS);
+    const { trains, gps, status, error } = useLiveMapTrains();
+    const { stations } = useStations();
     const now = useNow();
+
+    // Real-world station positions, for turning GPS fixes into progress along a leg
+    const coords = useMemo(
+        () => Object.fromEntries(stations.map((s) => [s.stationShortCode, { lat: s.latitude, lon: s.longitude }])),
+        [stations]
+    );
     const [selectedId, setSelectedId] = useState(null);
     const [initialView] = useState(() =>
         window.matchMedia(MOBILE_QUERY).matches ? MOBILE_INITIAL_VIEW : INITIAL_VIEW
@@ -149,9 +157,12 @@ const TrainMap = () => {
     const positioned = useMemo(
         () =>
             trains
-                .map((t) => ({ train: t, id: `${t.departureDate}-${t.trainNumber}`, pos: locateTrain(t, now) }))
+                .map((t) => {
+                    const id = `${t.departureDate}-${t.trainNumber}`;
+                    return { train: t, id, pos: locateTrain(t, now, gps.get(id), coords) };
+                })
                 .filter((p) => p.pos),
-        [trains, now]
+        [trains, gps, coords, now]
     );
 
     const selected = positioned.find((p) => p.id === selectedId);
@@ -161,8 +172,14 @@ const TrainMap = () => {
             {/* On phones this row doubles as a handle for scrolling the page past the map */}
             <div className="flex h-12 items-center justify-between px-3 sm:mb-3 sm:h-auto sm:items-baseline sm:px-0">
                 <h2 className="text-lg font-semibold sm:text-2xl">Train map</h2>
-                <span className="text-xs text-gray-500 sm:text-sm">
-                    {positioned.length} trains<span className="hidden sm:inline"> on map · updates every 20 s</span>
+                <span className="flex items-center gap-2 text-xs text-gray-500 sm:text-sm">
+                    <span
+                        className={`h-2 w-2 rounded-full ${status === "live" ? "bg-green-500" : status === "connecting" ? "bg-amber-400" : "bg-gray-400"}`}
+                        aria-hidden="true"
+                    />
+                    {status === "live" ? "Live" : status === "connecting" ? "Connecting…" : "Offline"}
+                    {" · "}
+                    {positioned.length} trains
                 </span>
             </div>
 
@@ -239,6 +256,9 @@ const TrainMap = () => {
                         )}
                         <p className={`mt-1 text-sm ${selected.pos.delay > 0 ? "text-red-600" : "text-green-700"}`}>
                             {selected.pos.delay > 0 ? `${selected.pos.delay} min late` : "On time"}
+                        </p>
+                        <p className="mt-1 text-xs text-gray-400">
+                            {selected.pos.source === "gps" ? "Position from GPS" : "Position estimated from timetable"}
                         </p>
                     </div>
                 )}
