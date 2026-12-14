@@ -7,10 +7,18 @@ const useForm = (callback, initState ) => {
         if(event){
             event.preventDefault();
         }
-        callback();
+        callback(inputs);
     };
 
 
+
+    const handleInputChange = (event) => {
+        setInputs((inputs) => ({
+            ...inputs,
+            [event.target.name]: event.target.value,
+        }));
+    };
+    /*
     const handleInputChange = (event) => {
         event.persist();
         console.log(event.target.name, event.target.value);
@@ -19,6 +27,7 @@ const useForm = (callback, initState ) => {
             [event.target.name]: event.target.value,
         }));
     };
+    */
 
     return {
         handleSubmit,

@@ -19,13 +19,13 @@ const Login = () => {
     };
 
 
-    const doLogin = async () => {
+    const doLogin = async (inputs) => {
         setError('');
         try{
             await handleLogin(inputs, location.state?.from?.pathname);
         }
         catch(e){
-            console.log('Error in login: ', e.message);
+            //console.log('Error in login: ', e.message);
             setError(e.message || 'Invalid username or password')
         }
     };
