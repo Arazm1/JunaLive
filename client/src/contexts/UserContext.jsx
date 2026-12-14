@@ -21,7 +21,8 @@ const UserProvider = ({children}) => {
 
     const handleLogin = async (inputs) => {
         try{
-            const { token, user } = await postLogin(inputs);
+            //const { token, user } = await postLogin(inputs);
+            const { token } = await postLogin(inputs);
             localStorage.setItem('token', token);
             setUser(user);
             navigate('/'); //Change this later to somewhere else
