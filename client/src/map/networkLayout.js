@@ -128,9 +128,15 @@ export const CORRIDOR_ORDER = ["depot", "ring", "lahti", "rl", "west", "cMain", 
 
 // ---------- Helsinki platforms ----------
 export const HKI_PLATFORMS = 19;
-export const platformX = (n) => 1519 + (n - 1) * 13.5;
-// Which corridor each platform fans out to (not verified against reality)
-export const platformCorridor = (n) => (n <= 4 ? "cCity" : n <= 10 ? "cMain" : n <= 15 ? "mLong" : "mCity");
+// Platforms are numbered 19 → 1 from left (west) to right (east)
+const platformSlot = (n) => HKI_PLATFORMS + 1 - n; // 1 = leftmost
+export const platformX = (n) => 1519 + (platformSlot(n) - 1) * 13.5;
+// Which corridor each platform fans out to, by position: left platforms join the
+// coastal tracks, right ones the main line (not verified against reality)
+export const platformCorridor = (n) => {
+    const slot = platformSlot(n);
+    return slot <= 4 ? "cCity" : slot <= 10 ? "cMain" : slot <= 15 ? "mLong" : "mCity";
+};
 export const HKI_FAN_TOP = 1975;
 export const HKI_FAN_KNEE = 2012;
 export const HKI_BUFFER_Y = 2072;
