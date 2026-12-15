@@ -10,5 +10,8 @@ export default defineConfig({
     tailwindcss(),
 
   ],
-  base: '/~arazm/Personal_projects_mlpknxdsjbk/junalive/',
+  //School
+  //base: '/~arazm/Personal_projects_mlpknxdsjbk/junalive/',
+  // Cloudflare Pages sets VITE_BASE=/ ; locally and on the school server the old path is used.
+  base: process.env.VITE_BASE || '/~arazm/Personal_projects_mlpknxdsjbk/junalive/',
 })
