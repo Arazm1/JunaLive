@@ -366,6 +366,34 @@ const useAuthentication = () => {
 }
 
 
+/**
+ * Admin user management. The backend endpoints are not built yet:
+ *   GET    /api/v1/admin/users        -> [{ id, username, email, role, stationCode }]
+ *   POST   /api/v1/admin/users        body { username, email, password, role, stationCode }
+ *   PUT    /api/v1/admin/users/{id}   same body, empty password = keep the old one
+ *   DELETE /api/v1/admin/users/{id}
+ */
+const useAdminUsers = () => {
+  const options = (method, body) => ({
+    method,
+    headers: {
+      Authorization: `Bearer ${localStorage.getItem('token')}`,
+      ...(body ? { 'Content-Type': 'application/json' } : {}),
+    },
+    body: body ? JSON.stringify(body) : undefined,
+  });
+
+  const url = `${BACKEND_URL}/api/v1/admin/users`;
+
+  const getUsers = () => fetchData(url, options('GET'));
+  const createUser = (user) => fetchData(url, options('POST', user));
+  const updateUser = (id, user) => fetchData(`${url}/${id}`, options('PUT', user));
+  const deleteUser = (id) => fetchData(`${url}/${id}`, options('DELETE'));
+
+  return { getUsers, createUser, updateUser, deleteUser };
+};
+
+
 const useUser = () => {
   const getUserByToken = async (token) => {
     const fetchOptions = {
@@ -391,5 +419,6 @@ export {
   useClosingList,
   useClosingRange,
   useAuthentication,
-  useUser
+  useUser,
+  useAdminUsers
 };

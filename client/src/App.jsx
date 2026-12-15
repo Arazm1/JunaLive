@@ -1,5 +1,5 @@
 import './App.css';
-import {BrowserRouter, Routes, Route, Outlet} from 'react-router';
+import {BrowserRouter, Routes, Route, Navigate} from 'react-router';
 
 import Home from './views/Home';
 import Station from './views/Station';
@@ -11,6 +11,8 @@ import ShiftHandler from './views/controlroom/ShiftHandler';
 import Layout from './components/Layout';
 import ProtectedRoute from './components/ProtectedRoute';
 import ProtectedAdminRoute from './components/ProtectedAdminRoute';
+import AdminLayout from './views/admin/AdminLayout';
+import AdminUsers from './views/admin/AdminUsers';
 
 const App = () => {
   return (
@@ -36,11 +38,14 @@ const App = () => {
                   </ProtectedRoute>
                 }
               />
-            </Route>
 
-            {/* Admin required routes below! */}
-            <Route element={<ProtectedAdminRoute><Outlet /></ProtectedAdminRoute>}>
-              <Route path="/ccshift" element={<ShiftHandler />} />
+              {/* Admin required routes below! */}
+              <Route path="/admin" element={<ProtectedAdminRoute><AdminLayout /></ProtectedAdminRoute>}>
+                <Route index element={<Navigate to="users" replace />} />
+                <Route path="users" element={<AdminUsers />} />
+                <Route path="shifts" element={<ShiftHandler />} />
+              </Route>
+              <Route path="/ccshift" element={<Navigate to="/admin/shifts" replace />} />
             </Route>
 
           </Routes>
