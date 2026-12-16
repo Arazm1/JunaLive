@@ -2,7 +2,7 @@
 
 Live train departures and arrivals for Finnish stations. Shows platform, delays, cancellations, train number (runkolinja) and wagon numbers at a glance.
 
-**Try it live:** [junalive.pages.dev](https://junalive.pages.dev).
+**Try it live:** [junalive.pages.dev](https://junalive.pages.dev)
 
 
 ![Station view](docs/img/v2/station_tikkurila.png)
