@@ -56,10 +56,24 @@ const getComposition = (date, trainNumber) =>{
     return get(`/compositions/${date}/${trainNumber}`);
 }
 
+// One train's full timetable. Digitraffic returns an array with 0 or 1 trains.
+const getTrain = async (date, trainNumber) =>{
+    const result = await get(`/trains/${date}/${trainNumber}`);
+    return result[0] ?? null;
+}
+
+// Latest GPS fix of a train number (any date), or null
+const getTrainLocation = async (trainNumber) =>{
+    const result = await get(`/train-locations/latest/${trainNumber}`);
+    return result[0] ?? null;
+}
+
 export {
     getStations,
     findStation,
     getLiveTrains,
     getTrainsAroundStation,
-    getComposition
+    getComposition,
+    getTrain,
+    getTrainLocation
 };

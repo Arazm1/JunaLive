@@ -3,7 +3,7 @@
 import { useEffect, useState, useMemo, useCallback } from "react";
 import { getLiveTrains, getStations } from "../api/digitraffic";
 import { mapTrain } from "../api/mapTrains";
-import { getComposition } from "../api/digitraffic";
+import { getComposition, getTrain, getTrainLocation } from "../api/digitraffic";
 import { wagonNumbers } from "../api/mapTrains";
 import fetchData from "../utils/fetchData";
 
@@ -112,6 +112,79 @@ const useWagons = (trains, limit = 18) =>{
     return (id) => cache.get(id) ?? [];
 }
 
+
+
+const TRAIN_POLL_MS = 15000;
+const GPS_MAX_AGE_MS = 60000;
+
+/**
+ * One train for the train page, refreshed every 15 s.
+ * Returns { train, location, wagons, loading, error, updatedAt }.
+ * location is the latest GPS fix if it's under a minute old, else null.
+ */
+const useTrain = (date, number) => {
+    const id = `${date}-${number}`;
+    // results are stored with the id they belong to, so a new train shows "loading"
+    // without resetting state inside the effect
+    const [data, setData] = useState({ id: null });
+    const [wagons, setWagons] = useState({ id: null, list: [] });
+
+    useEffect(() => {
+        let cancelled = false;
+
+        async function load() {
+            try {
+                const [train, fix] = await Promise.all([
+                    getTrain(date, number),
+                    getTrainLocation(number).catch(() => null), // GPS is optional
+                ]);
+                if (cancelled) return;
+                const fresh =
+                    fix &&
+                    fix.departureDate === date &&
+                    Date.now() - new Date(fix.timestamp) < GPS_MAX_AGE_MS;
+                setData({
+                    id,
+                    train,
+                    location: fresh ? fix : null,
+                    error: train ? null : "Train not found",
+                    updatedAt: new Date(),
+                });
+            } catch (e) {
+                // keep the last good data, only show the error
+                if (!cancelled) setData((d) => ({ ...d, id, error: e.message }));
+            }
+        }
+
+        load();
+        const timer = setInterval(load, TRAIN_POLL_MS);
+        return () => {
+            cancelled = true;
+            clearInterval(timer);
+        };
+    }, [id, date, number]);
+
+    // wagons change rarely: once per train
+    useEffect(() => {
+        let cancelled = false;
+        getComposition(date, number)
+            .then((c) => !cancelled && setWagons({ id, list: wagonNumbers(c) }))
+            .catch(() => !cancelled && setWagons({ id, list: [] }));
+        return () => {
+            cancelled = true;
+        };
+    }, [id, date, number]);
+
+    const current = data.id === id;
+    return {
+        train: current ? data.train ?? null : null,
+        location: current ? data.location ?? null : null,
+        wagons: wagons.id === id ? wagons.list : [],
+        loading: !current,
+        error: current ? data.error : null,
+        updatedAt: current ? data.updatedAt : null,
+    };
+};
 
 
 const useMandatoryCheckTrains = () => {
@@ -414,6 +487,7 @@ export {
   useLiveTrains,
   useStations,
   useWagons,
+  useTrain,
   useMandatoryCheckTrains,
   useShift,
   useClosingList,

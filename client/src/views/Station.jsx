@@ -126,8 +126,9 @@ const Station = () =>{
                             const wagons = getWagons(train.id);
 
                             return(
-                                <div
+                                <Link
                                     key={train.id}
+                                    to={`/train/${train.departureDate}/${train.trainNumber}`}
                                     className="flex flex-wrap items-center border-b border-gray-100 px-5 py-4 last:border-b-0 hover:bg-gray-50"
                                 >
 
@@ -197,7 +198,7 @@ const Station = () =>{
                                         </div>
                                     </div>
 
-                                </div>
+                                </Link>
 
                             );
                         })}

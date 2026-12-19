@@ -1,5 +1,5 @@
 import { memo, useEffect, useMemo, useRef, useState } from "react";
-import { Link } from "react-router";
+import { Link, useSearchParams } from "react-router";
 import { useStations } from "../hooks/apiHooks";
 import { useLiveMapTrains } from "../map/useLiveMapTrains";
 import {
@@ -144,7 +144,9 @@ const TrainMap = () => {
         () => Object.fromEntries(stations.map((s) => [s.stationShortCode, { lat: s.latitude, lon: s.longitude }])),
         [stations]
     );
-    const [selectedId, setSelectedId] = useState(null);
+    // /map?train=2026-12-19-9123 opens with that train selected (link from the train page)
+    const [searchParams] = useSearchParams();
+    const [selectedId, setSelectedId] = useState(() => searchParams.get("train"));
     const [initialView] = useState(() =>
         window.matchMedia(MOBILE_QUERY).matches ? MOBILE_INITIAL_VIEW : INITIAL_VIEW
     );
@@ -260,6 +262,12 @@ const TrainMap = () => {
                         <p className="mt-1 text-xs text-gray-400">
                             {selected.pos.source === "gps" ? "Position from GPS" : "Position estimated from timetable"}
                         </p>
+                        <Link
+                            to={`/train/${selected.train.departureDate}/${selected.train.trainNumber}`}
+                            className="mt-2 inline-block text-sm font-medium text-gray-700 underline hover:text-gray-900"
+                        >
+                            Train details
+                        </Link>
                     </div>
                 )}
             </div>

@@ -4,6 +4,7 @@ import {BrowserRouter, Routes, Route, Navigate} from 'react-router';
 import Home from './views/Home';
 import Station from './views/Station';
 import TrainMap from './views/TrainMap';
+import Train from './views/Train';
 import Login from './views/authentication/Login';
 import { UserProvider } from './contexts/UserContext';
 import MandatoryCheckTrains from './views/mandatory/MandatoryCheckTrains';
@@ -23,6 +24,7 @@ const App = () => {
               <Route path="/" element={<Home />} />
               <Route path="/station/:stationName" element={<Station />} />
               <Route path="/map" element={<TrainMap />} />
+              <Route path="/train/:date/:number" element={<Train />} />
               <Route path="/login" element={<Login />} />
               {/*<Route path="/mctrains" element={<MandatoryCheckTrains />} />*/}
               {/*<Route path="/ccshift" element={<ShiftHandler />} />*/}
