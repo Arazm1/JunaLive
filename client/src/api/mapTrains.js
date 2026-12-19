@@ -33,10 +33,13 @@ export function mapTrain(train, stationCode, type, stationNames) {
     const rowType = type === "departures" ? "DEPARTURE" : "ARRIVAL";
     const rows = train.timeTableRows;
 
-    const row = rows.find(
+    // Ring trains (I, P) stop at Pasila twice: at the start of the loop and on the way back.
+    // Use the first visit that hasn't happened yet, not simply the first one in the timetable.
+    const matches = rows.filter(
         (r) => r.stationShortCode === stationCode && r.type === rowType && r.commercialStop
     );
-    if (!row) return null;
+    if (matches.length === 0) return null;
+    const row = matches.find((r) => !r.actualTime) ?? matches[matches.length - 1];
 
     //const otherEnd = type === "departures" ? rows[rows.length - 1] : rows[0];
     const otherEnd = pickOtherEnd(rows, rows.indexOf(row), type, train.commuterLineID);
