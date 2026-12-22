@@ -1,6 +1,6 @@
 import { useMemo, useState } from "react";
 import { Link, useParams } from "react-router";
-import { useStations, useTrain } from "../hooks/apiHooks";
+import { useComposition, useStations, useTrain } from "../hooks/apiHooks";
 import { trainBadgeStyle, trainColorHex } from "../utils/trainColors";
 import { prettyDay } from "../utils/dates";
 import { STATIONS } from "../map/networkLayout";
@@ -30,7 +30,8 @@ const StopTime = ({ row, muted }) => {
 const Train = () => {
     const { date, number } = useParams();
     const { namesByCode } = useStations();
-    const { train, location, wagons, loading, error, updatedAt } = useTrain(date, number);
+    const { train, location, loading, error, updatedAt } = useTrain(date, number);
+    const { wagons, types } = useComposition(date, number);
     const [showPassing, setShowPassing] = useState(false);
 
     const nameOf = (code) => (namesByCode[code] ?? code).replace(/ asema$/i, "");
@@ -141,8 +142,13 @@ const Train = () => {
                         </>
                     )}
 
-                    {wagons.length > 0 && (
-                        <div className="mt-3 flex flex-wrap gap-1">
+                    {(types.length > 0 || wagons.length > 0) && (
+                        <div className="mt-3 flex flex-wrap items-center gap-1">
+                            {types.length > 0 && (
+                                <span className="mr-2 rounded-md bg-gray-800 px-2 py-1 text-xs font-semibold text-white">
+                                    {types.join(" + ")}
+                                </span>
+                            )}
                             {wagons.map((n, i) => (
                                 <span
                                     key={`${n}-${i}`}

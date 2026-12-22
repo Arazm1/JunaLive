@@ -4,7 +4,7 @@ import { useEffect, useState, useMemo, useCallback } from "react";
 import { getLiveTrains, getStations } from "../api/digitraffic";
 import { mapTrain } from "../api/mapTrains";
 import { getComposition, getTrain, getTrainLocation } from "../api/digitraffic";
-import { wagonNumbers } from "../api/mapTrains";
+import { wagonNumbers, unitTypes } from "../api/mapTrains";
 import fetchData from "../utils/fetchData";
 
 
@@ -119,7 +119,7 @@ const GPS_MAX_AGE_MS = 60000;
 
 /**
  * One train for the train page, refreshed every 15 s.
- * Returns { train, location, wagons, loading, error, updatedAt }.
+ * Returns { train, location, loading, error, updatedAt }. Wagons and types: useComposition.
  * location is the latest GPS fix if it's under a minute old, else null.
  */
 const useTrain = (date, number) => {
@@ -127,7 +127,6 @@ const useTrain = (date, number) => {
     // results are stored with the id they belong to, so a new train shows "loading"
     // without resetting state inside the effect
     const [data, setData] = useState({ id: null });
-    const [wagons, setWagons] = useState({ id: null, list: [] });
 
     useEffect(() => {
         let cancelled = false;
@@ -164,26 +163,43 @@ const useTrain = (date, number) => {
         };
     }, [id, date, number]);
 
-    // wagons change rarely: once per train
+    const current = data.id === id;
+    return {
+        train: current ? data.train ?? null : null,
+        location: current ? data.location ?? null : null,
+        loading: !current,
+        error: current ? data.error : null,
+        updatedAt: current ? data.updatedAt : null,
+    };
+};
+
+
+const compositionCache = new Map(); // "date-number" -> { wagons, types }
+const NO_COMPOSITION = { wagons: [], types: [] };
+
+/**
+ * Wagon numbers and rolling stock types (Sm5, Sr3…) of one train.
+ * Fetched once per train and cached; pass null to fetch nothing (e.g. no train selected).
+ * Returns { wagons: ["25", "26"], types: ["Sm5"] }.
+ */
+const useComposition = (date, number) => {
+    const id = date && number ? `${date}-${number}` : null;
+    const [, setTick] = useState(0);
+
     useEffect(() => {
+        if (!id || compositionCache.has(id)) return;
         let cancelled = false;
         getComposition(date, number)
-            .then((c) => !cancelled && setWagons({ id, list: wagonNumbers(c) }))
-            .catch(() => !cancelled && setWagons({ id, list: [] }));
+            .then((c) => compositionCache.set(id, { wagons: wagonNumbers(c), types: unitTypes(c) }))
+            .then(() => !cancelled && setTick((n) => n + 1))
+            // not published yet (often until shortly before departure): not cached, so it's tried again next time
+            .catch(() => {});
         return () => {
             cancelled = true;
         };
     }, [id, date, number]);
 
-    const current = data.id === id;
-    return {
-        train: current ? data.train ?? null : null,
-        location: current ? data.location ?? null : null,
-        wagons: wagons.id === id ? wagons.list : [],
-        loading: !current,
-        error: current ? data.error : null,
-        updatedAt: current ? data.updatedAt : null,
-    };
+    return (id && compositionCache.get(id)) || NO_COMPOSITION;
 };
 
 
@@ -488,6 +504,7 @@ export {
   useStations,
   useWagons,
   useTrain,
+  useComposition,
   useMandatoryCheckTrains,
   useShift,
   useClosingList,

@@ -84,6 +84,23 @@ export function wagonNumbers(composition) {
 
 
 
+/**
+ * Rolling stock types of a train, e.g. ["Sm5"], ["Sm2", "Sm4"] or ["Sr3"].
+ * Locomotive types are used when there are any (an IC is "Sr3", not a list of coach types);
+ * otherwise the car types. Each type is listed once, in train order.
+ */
+export function unitTypes(composition) {
+    const sections = composition?.journeySections ?? [];
+    const byLocation = (a, b) => (a.location ?? 0) - (b.location ?? 0);
+
+    const locos = sections.flatMap((s) => [...(s.locomotives ?? [])].sort(byLocation).map((l) => l.locomotiveType));
+    const cars = sections.flatMap((s) => [...(s.wagons ?? [])].sort(byLocation).map((w) => w.wagonType));
+
+    const types = (locos.some(Boolean) ? locos : cars).filter(Boolean);
+    return [...new Set(types)];
+}
+
+
 export function wagonCount(composition) {
     const section = composition?.journeySections?.[0];
     return section?.wagons?.length ?? 0;

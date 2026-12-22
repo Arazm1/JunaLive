@@ -1,6 +1,6 @@
 import { memo, useEffect, useMemo, useRef, useState } from "react";
 import { Link, useSearchParams } from "react-router";
-import { useStations } from "../hooks/apiHooks";
+import { useComposition, useStations } from "../hooks/apiHooks";
 import { useLiveMapTrains } from "../map/useLiveMapTrains";
 import {
     STATIONS, CORRIDORS, CORRIDOR_ORDER, GAP, X, INITIAL_VIEW, MOBILE_INITIAL_VIEW,
@@ -168,6 +168,7 @@ const TrainMap = () => {
     );
 
     const selected = positioned.find((p) => p.id === selectedId);
+    const { types: selectedTypes } = useComposition(selected?.train.departureDate, selected?.train.trainNumber);
 
     return (
         <div className="mx-auto max-w-7xl sm:px-4 sm:py-6">
@@ -242,7 +243,14 @@ const TrainMap = () => {
                 {selected && (
                     <div className="absolute inset-x-3 bottom-3 rounded-lg border border-gray-200 bg-white p-4 shadow sm:right-auto sm:w-72">
                         <div className="flex items-center justify-between">
-                            <h3 className="text-lg font-semibold">{trainTitle(selected.train)}</h3>
+                            <h3 className="flex items-center gap-2 text-lg font-semibold">
+                                {trainTitle(selected.train)}
+                                {selectedTypes.length > 0 && (
+                                    <span className="rounded-md bg-gray-800 px-2 py-0.5 text-xs font-semibold text-white">
+                                        {selectedTypes.join(" + ")}
+                                    </span>
+                                )}
+                            </h3>
                             <button className="text-gray-400 hover:text-gray-700" onClick={() => setSelectedId(null)}>✕</button>
                         </div>
                         <p className="mt-1 text-sm text-gray-700">
