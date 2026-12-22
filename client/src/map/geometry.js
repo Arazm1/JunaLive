@@ -3,13 +3,16 @@
 const dist = (a, b) => Math.hypot(b[0] - a[0], b[1] - a[1]);
 
 /** Cumulative length at each vertex. */
+/*
 export function lengths(pts) {
     const out = [0];
     for (let i = 1; i < pts.length; i++) out.push(out[i - 1] + dist(pts[i - 1], pts[i]));
     return out;
 }
+*/
 
 /** Shift every vertex sideways by `d`: positive = right of the point order, negative = left. */
+/*
 export function offsetPolyline(pts, d) {
     if (!d) return pts;
     return pts.map((p, i) => {
@@ -19,6 +22,7 @@ export function offsetPolyline(pts, d) {
         return [p[0] - ((b[1] - a[1]) / l) * d, p[1] + ((b[0] - a[0]) / l) * d];
     });
 }
+    */
 
 /** Distance along the polyline of the point closest to (x, y). */
 export function nearestS(pts, x, y) {
@@ -61,3 +65,40 @@ export function pointAlong(pts, t) {
 }
 
 export const toPath = (pts) => "M" + pts.map((p) => `${p[0].toFixed(1)} ${p[1].toFixed(1)}`).join(" L");
+
+
+/**
+ * Cumulative length at each vertex.
+ */
+const lengths = (pts) => {
+    const out = [0];
+    for(let i = 1; i < pts.length; i++){
+        out.push(out[i - 1] + dist(pts[i - 1], pts[i]));
+    }
+    return out;
+}
+
+
+/**
+ * Shift every vertex sideways by 'd': 
+ *      positive = right of the point order.
+ *      negative = left.
+ */
+const offsetPolyline = (pts, d) => {
+    if(!d){
+        return pts;
+    }
+    return pts.map((p, i) => {
+        const a = pts[Math.max(i - 1, 0)];
+        const b = pts[Math.min(i + 1, pts.length - 1)];
+        const l = dist(a, b) || 1;
+        return [p[0] - ((b[1] - a[1]) / l) * d, p[1] + ((b[0] - a[0]) / l) * d];
+    });
+}
+
+
+export {
+    lengths,
+    offsetPolyline,
+
+};
